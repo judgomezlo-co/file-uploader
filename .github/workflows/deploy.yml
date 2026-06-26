@@ -81,6 +81,20 @@ jobs:
 
           cat /tmp/migration-output.json 2>/dev/null || true
 
+      # ── Delete stack if in unrecoverable state ────────────────────────────
+      - name: Cleanup failed stack
+        run: |
+          STATUS=$(aws cloudformation describe-stacks \
+            --stack-name "$SAM_STACK_NAME" \
+            --region "$AWS_REGION" \
+            --query "Stacks[0].StackStatus" \
+            --output text 2>/dev/null || echo "DOES_NOT_EXIST")
+          if [[ "$STATUS" == *"ROLLBACK_FAILED"* || "$STATUS" == *"ROLLBACK_COMPLETE"* ]]; then
+            echo "Stack in $STATUS — deleting before redeploy"
+            aws cloudformation delete-stack --stack-name "$SAM_STACK_NAME" --region "$AWS_REGION"
+            aws cloudformation wait stack-delete-complete --stack-name "$SAM_STACK_NAME" --region "$AWS_REGION"
+          fi
+
       # ── Deploy with SAM ───────────────────────────────────────────────────
       - name: Deploy with SAM
         env:
