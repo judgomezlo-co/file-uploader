@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, Request, status
 from fastapi.responses import JSONResponse
@@ -46,7 +46,7 @@ def _build_error_body(request: Request, code: str, message: str, details) -> dic
         "error": {"code": code, "message": message, "details": details},
         "meta": {
             "request_id": request_id,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "api_version": "v1",
         },
     }

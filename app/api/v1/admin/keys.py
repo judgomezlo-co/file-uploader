@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -167,6 +167,6 @@ async def revoke_key(
             detail={"code": "ADMIN_KEY_NOT_FOUND", "message": "API key not found."},
         )
 
-    key.deleted_at = datetime.now(timezone.utc)
+    key.deleted_at = datetime.now(UTC)
     await db.commit()
     return BaseResponse.ok(None, request_id=str(request.state.request_id))

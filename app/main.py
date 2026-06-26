@@ -1,13 +1,17 @@
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 
 from app.api.v1.router import router as v1_router
 from app.core.config import settings
-from app.core.exceptions import AppError, app_error_handler, http_exception_handler, validation_error_handler
+from app.core.exceptions import (
+    AppError,
+    app_error_handler,
+    http_exception_handler,
+    validation_error_handler,
+)
 
 OPENAPI_TAGS = [
     {

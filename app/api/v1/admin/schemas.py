@@ -1,14 +1,20 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import func as sqlfunc, select
+from sqlalchemy import func as sqlfunc
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import require_scope
 from app.db.session import get_db
 from app.models.validation_schema import ValidationSchema
-from app.schemas.base import BaseResponse, PaginatedResponse, PaginationMeta, ResponseMeta
+from app.schemas.base import (
+    BaseResponse,
+    PaginatedResponse,
+    PaginationMeta,
+    ResponseMeta,
+)
 from app.schemas.v1.admin import CreateSchemaRequest, SchemaOut
 
 _META = {"request_id": "uuid", "timestamp": "2026-06-24T10:00:00Z", "api_version": "v1"}
@@ -196,7 +202,7 @@ async def list_schemas(
         ),
         meta=ResponseMeta(
             request_id=str(request.state.request_id),
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
         ),
     )
 
@@ -254,6 +260,6 @@ async def delete_schema(
             detail={"code": "ADMIN_SCHEMA_NOT_FOUND", "message": "Schema not found."},
         )
 
-    schema.deleted_at = datetime.now(timezone.utc)
+    schema.deleted_at = datetime.now(UTC)
     await db.commit()
     return BaseResponse.ok(None, request_id=str(request.state.request_id))

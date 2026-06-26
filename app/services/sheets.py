@@ -28,10 +28,10 @@ def resolve_sheet(file_bytes: bytes, sheet_name: str | None) -> SheetResolution:
     sheet_names = get_sheet_names(file_bytes)
 
     if not sheet_name:
-        return SheetResolution(sheet_name_used=sheet_names[0], fuzzy_matched=False, fuzzy_score=None)
+        return SheetResolution(sheet_name_used=sheet_names[0], fuzzy_matched=False, fuzzy_score=None)  # noqa: E501
 
     if sheet_name in sheet_names:
-        return SheetResolution(sheet_name_used=sheet_name, fuzzy_matched=False, fuzzy_score=None)
+        return SheetResolution(sheet_name_used=sheet_name, fuzzy_matched=False, fuzzy_score=None)  # noqa: E501
 
     match = process.extractOne(sheet_name, sheet_names, scorer=fuzz.ratio)
 

@@ -3,9 +3,9 @@ import io
 import pandas as pd
 import pytest
 
-from app.services.sheets import FUZZY_THRESHOLD, resolve_sheet
-from app.services.validation import validate
 from app.core.exceptions import SheetNotFoundError
+from app.services.sheets import resolve_sheet
+from app.services.validation import validate
 
 
 def _make_xlsx(sheet_name: str = "Sheet1", columns: list[str] | None = None) -> bytes:

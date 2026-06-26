@@ -1,6 +1,6 @@
 import os
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import boto3
 
@@ -24,7 +24,7 @@ def _safe_segment(value: str) -> str:
 
 
 def build_s3_key(project_type: str, file_type: str, upload_id: str, filename: str) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     safe_name = _safe_segment(os.path.basename(filename))
     return (
         f"{_safe_segment(project_type)}/{_safe_segment(file_type)}"

@@ -28,24 +28,32 @@ dev = [
     "httpx>=0.27.0",
     "aiosqlite>=0.20.0",
     "anyio>=4.0.0",
+    "black>=24.0.0",
+    "ruff>=0.4.0",
+    "bandit>=1.7.0",
 ]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 
 [tool.black]
-line-length = 88
+line-length = 120
 target-version = ["py312"]
 
 [tool.isort]
 profile = "black"
 
 [tool.ruff]
-line-length = 88
+line-length = 120
+exclude = ["app/db/migrations"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP"]
+ignore = ["UP046", "UP042", "F821"]
 
 [tool.mypy]
 python_version = "3.12"

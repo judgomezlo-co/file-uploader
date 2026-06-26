@@ -45,7 +45,10 @@ def validate(
         if schema is None:
             result["warnings"].append({
                 "code": "VALIDATION_SCHEMA_NOT_FOUND",
-                "message": "No schema defined for this project_type + file_type. File saved without column validation.",
+                "message": (
+                    "No schema defined for this project_type + file_type."
+                    " File saved without column validation."
+                ),
             })
             result["passed"] = True
             return result
@@ -71,7 +74,7 @@ def validate(
             if null_pct > threshold:
                 result["errors"].append({
                     "code": "VALIDATION_NULL_THRESHOLD_EXCEEDED",
-                    "message": f"Column '{col}' has {null_pct}% nulls, exceeding the threshold of {threshold}%.",
+                    "message": f"Column '{col}' has {null_pct}% nulls, exceeding threshold of {threshold}%.",
                     "details": {"column": col, "null_pct": null_pct, "threshold": threshold},
                 })
 

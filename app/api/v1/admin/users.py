@@ -1,14 +1,20 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import func as sqlfunc, select
+from sqlalchemy import func as sqlfunc
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import require_scope
 from app.core.security import hash_password
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.base import BaseResponse, PaginatedResponse, PaginationMeta, ResponseMeta
+from app.schemas.base import (
+    BaseResponse,
+    PaginatedResponse,
+    PaginationMeta,
+    ResponseMeta,
+)
 from app.schemas.v1.admin import CreateUserRequest, UserOut
 
 _META = {"request_id": "uuid", "timestamp": "2026-06-24T10:00:00Z", "api_version": "v1"}
@@ -100,7 +106,13 @@ async def create_user(
     await db.refresh(user)
 
     return BaseResponse.ok(
-        UserOut(id=user.id, email=user.email, is_active=user.is_active, is_superuser=user.is_superuser, created_at=user.created_at),
+        UserOut(
+            id=user.id,
+            email=user.email,
+            is_active=user.is_active,
+            is_superuser=user.is_superuser,
+            created_at=user.created_at,
+        ),
         request_id=str(request.state.request_id),
     )
 
@@ -172,6 +184,6 @@ async def list_users(
         ),
         meta=ResponseMeta(
             request_id=str(request.state.request_id),
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
         ),
     )

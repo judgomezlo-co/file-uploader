@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -36,6 +38,12 @@ async def setup_db():
 async def client() -> AsyncClient:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def mock_s3():
+    with patch("app.services.s3.upload_bytes", return_value="s3://mock-bucket/mock-key"):
+        yield
 
 
 @pytest_asyncio.fixture

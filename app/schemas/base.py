@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Generic, TypeVar
 
 from pydantic import BaseModel
@@ -32,7 +32,7 @@ class BaseResponse(BaseModel, Generic[T]):
             error=None,
             meta=ResponseMeta(
                 request_id=request_id,
-                timestamp=datetime.now(timezone.utc),
+                timestamp=datetime.now(UTC),
             ),
         )
 
@@ -46,7 +46,7 @@ class BaseResponse(BaseModel, Generic[T]):
             error=ErrorDetail(code=code, message=message, details=details),
             meta=ResponseMeta(
                 request_id=request_id,
-                timestamp=datetime.now(timezone.utc),
+                timestamp=datetime.now(UTC),
             ),
         )
 

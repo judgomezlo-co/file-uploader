@@ -1,7 +1,8 @@
 import enum
 import uuid
 
-from sqlalchemy import Boolean, Enum as SAEnum, Float, ForeignKey, JSON, String
+from sqlalchemy import JSON, Boolean, Float, ForeignKey, String
+from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import AuditMixin, Base

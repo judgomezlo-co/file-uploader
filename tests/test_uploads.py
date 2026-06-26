@@ -1,10 +1,7 @@
 import io
 
 import pandas as pd
-import pytest
 from httpx import AsyncClient
-
-from app.models.user import User
 
 
 def _make_csv(columns: list[str] | None = None) -> bytes:

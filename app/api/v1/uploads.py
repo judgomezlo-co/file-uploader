@@ -1,10 +1,11 @@
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
-from sqlalchemy import func as sqlfunc, select
+from sqlalchemy import func as sqlfunc
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -15,8 +16,18 @@ from app.models.api_key import ApiKey
 from app.models.upload_log import UploadLog, UploadStatus
 from app.models.user import User
 from app.models.validation_schema import ValidationSchema
-from app.schemas.base import BaseResponse, PaginatedResponse, PaginationMeta, ResponseMeta
-from app.schemas.v1.uploads import SheetInfo, UploadListItem, UploadOut, ValidationResult
+from app.schemas.base import (
+    BaseResponse,
+    PaginatedResponse,
+    PaginationMeta,
+    ResponseMeta,
+)
+from app.schemas.v1.uploads import (
+    SheetInfo,
+    UploadListItem,
+    UploadOut,
+    ValidationResult,
+)
 from app.services import s3, sheets, validation
 
 _META = {"request_id": "uuid", "timestamp": "2026-06-24T10:00:00Z", "api_version": "v1"}
@@ -183,9 +194,9 @@ def _validate_slug(value: str, field: str) -> str:
 async def upload_file(
     request: Request,
     file: Annotated[UploadFile, File(description="Archivo a subir. Soporta CSV, XLSX, XLS y Parquet.")],
-    project_type: Annotated[str, Form(description="Tipo de proyecto. Determina qué schema de validación se aplica.", examples=["credito"])],
+    project_type: Annotated[str, Form(description="Tipo de proyecto. Determina qué schema de validación se aplica.", examples=["credito"])],  # noqa: E501
     file_type: Annotated[str, Form(description="Tipo de archivo dentro del proyecto.", examples=["reporte_mensual"])],
-    sheet_name: Annotated[str | None, Form(description="Solo XLSX: nombre de la hoja a leer. Si se omite, se usa la primera. Soporta fuzzy matching (umbral 85%).")] = None,
+    sheet_name: Annotated[str | None, Form(description="Solo XLSX: nombre de la hoja a leer. Si se omite, se usa la primera. Soporta fuzzy matching (umbral 85%).")] = None,  # noqa: E501
     auth=Depends(require_scope("uploads:write")),
     db: AsyncSession = Depends(get_db),
 ):
@@ -387,6 +398,6 @@ async def list_uploads(
         ),
         meta=ResponseMeta(
             request_id=str(request.state.request_id),
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
         ),
     )

@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
@@ -53,7 +53,7 @@ async def get_current_user(
             raise _UNAUTHORIZED
 
         # Enforce expiry
-        if api_key.expires_at and api_key.expires_at < datetime.now(timezone.utc):
+        if api_key.expires_at and api_key.expires_at < datetime.now(UTC):
             raise _UNAUTHORIZED
 
         user = await db.get(User, api_key.owner_id)
@@ -61,7 +61,7 @@ async def get_current_user(
             raise _UNAUTHORIZED
 
         # Record usage (best-effort — we commit immediately so it's not rolled back with the request)
-        api_key.last_used_at = datetime.now(timezone.utc)
+        api_key.last_used_at = datetime.now(UTC)
         await db.commit()
 
         return user, api_key
