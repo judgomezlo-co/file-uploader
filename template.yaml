@@ -61,9 +61,6 @@ Resources:
           ResourcePath: '/*'
           ThrottlingRateLimit: 10
           ThrottlingBurstLimit: 20
-          MetricsEnabled: true
-          LoggingLevel: ERROR
-          DataTraceEnabled: false
       # Binary media types needed for multipart/form-data (file uploads)
       BinaryMediaTypes:
         - multipart/form-data
