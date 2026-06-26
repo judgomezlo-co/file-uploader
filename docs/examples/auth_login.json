@@ -1,0 +1,28 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "headers": { "Content-Type": "application/json" },
+    "body": {
+      "email": "user@example.com",
+      "password": "secret123"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "data": {
+        "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+        "token_type": "bearer",
+        "expires_in": 3600
+      },
+      "error": null,
+      "meta": {
+        "request_id": "c3d4e5f6-0000-0000-0000-000000000000",
+        "timestamp": "2026-06-24T10:00:00Z",
+        "api_version": "v1"
+      }
+    }
+  }
+}

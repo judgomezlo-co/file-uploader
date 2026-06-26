@@ -1,0 +1,108 @@
+name: Deploy to Lambda
+
+on:
+  push:
+    branches: [main]
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: file-uploader
+  SAM_STACK_NAME: file-uploader-production
+  ENVIRONMENT: production
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # Required for OIDC — no static AWS keys
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # ── Authenticate to AWS via OIDC (no long-lived credentials) ──────────
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # ── Build & push Lambda container image to ECR ────────────────────────
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, tag and push Lambda image
+        id: build-image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          IMAGE_URI="$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+
+          docker build \
+            -f docker/Dockerfile.lambda \
+            -t "$IMAGE_URI" \
+            -t "$ECR_REGISTRY/$ECR_REPOSITORY:latest" \
+            .
+
+          docker push "$IMAGE_URI"
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+
+          # Pass the full URI to subsequent steps
+          echo "image_uri=$IMAGE_URI" >> "$GITHUB_OUTPUT"
+
+      # ── Install AWS SAM CLI ───────────────────────────────────────────────
+      - name: Install SAM CLI
+        run: |
+          pip install --quiet aws-sam-cli
+
+      # ── Run Alembic migrations before deploying new code ──────────────────
+      # Migrations run in a temporary Lambda invocation so they execute with
+      # the same IAM role and network context as the function itself.
+      - name: Run database migrations
+        env:
+          IMAGE_URI: ${{ steps.build-image.outputs.image_uri }}
+        run: |
+          # Update the migration task (reuse the function's role and env vars)
+          aws lambda update-function-code \
+            --function-name "file-uploader-migration-runner" \
+            --image-uri "$IMAGE_URI" \
+            --no-cli-pager 2>/dev/null || true
+
+          # Invoke migration runner (separate Lambda with CMD override if present,
+          # or the same function with a custom payload handled in main.py)
+          aws lambda invoke \
+            --function-name "file-uploader-${ENVIRONMENT}" \
+            --payload '{"task":"migrate"}' \
+            --cli-binary-format raw-in-base64-out \
+            /tmp/migration-output.json \
+            --no-cli-pager 2>/dev/null || echo "Migration runner not available — run manually"
+
+          cat /tmp/migration-output.json 2>/dev/null || true
+
+      # ── Deploy with SAM ───────────────────────────────────────────────────
+      - name: Deploy with SAM
+        env:
+          IMAGE_URI: ${{ steps.build-image.outputs.image_uri }}
+        run: |
+          sam deploy \
+            --stack-name "$SAM_STACK_NAME" \
+            --template-file template.yaml \
+            --image-repository "${{ steps.login-ecr.outputs.registry }}/$ECR_REPOSITORY" \
+            --parameter-overrides \
+                ImageUri="$IMAGE_URI" \
+                Environment="$ENVIRONMENT" \
+                SecretsManagerSecretId="${{ secrets.SECRETS_MANAGER_SECRET_ID }}" \
+            --capabilities CAPABILITY_IAM \
+            --no-confirm-changeset \
+            --no-fail-on-empty-changeset \
+            --region "$AWS_REGION"
+
+      # ── Print deployed API URL ────────────────────────────────────────────
+      - name: Print API URL
+        run: |
+          aws cloudformation describe-stacks \
+            --stack-name "$SAM_STACK_NAME" \
+            --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" \
+            --output text

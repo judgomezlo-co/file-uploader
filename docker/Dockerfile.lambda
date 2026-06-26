@@ -1,0 +1,25 @@
+# AWS Lambda container image for file-uploader
+# Base image provides the Lambda Runtime Interface Client (RIC)
+FROM public.ecr.aws/lambda/python:3.12
+
+WORKDIR ${LAMBDA_TASK_ROOT}
+
+# System deps: gcc for compiled Python extensions, libpq for asyncpg
+RUN dnf install -y gcc libpq-devel curl && dnf clean all
+
+# Download the RDS global CA certificate bundle.
+# This is a PUBLIC certificate (not a secret) used to verify the RDS server identity.
+# Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html
+RUN curl -fsSL -o rds-ca-bundle.pem \
+    https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
+    && echo "RDS CA bundle downloaded ($(wc -l < rds-ca-bundle.pem) lines)"
+
+COPY pyproject.toml .
+RUN pip install --no-cache-dir -e .
+
+# Copy application code — alembic.ini needed for migration runs
+COPY app/ ./app/
+COPY alembic.ini .
+
+# Lambda invokes: app.main.handler (Mangum ASGI adapter)
+CMD ["app.main.handler"]

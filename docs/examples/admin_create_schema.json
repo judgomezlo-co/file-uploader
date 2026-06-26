@@ -1,0 +1,45 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/admin/schemas",
+    "headers": {
+      "Authorization": "Bearer <jwt>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "project_type": "project_x",
+      "file_type": "report",
+      "columns": [
+        { "name": "col_1", "dtype": "string", "nullable": false, "null_threshold": 0.0 },
+        { "name": "col_2", "dtype": "integer", "nullable": true, "null_threshold": 20.0 },
+        { "name": "col_3", "dtype": "date", "nullable": false, "null_threshold": 0.0 }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "data": {
+        "id": "4fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "project_type": "project_x",
+        "file_type": "report",
+        "columns": [
+          { "name": "col_1", "dtype": "string", "nullable": false, "null_threshold": 0.0 },
+          { "name": "col_2", "dtype": "integer", "nullable": true, "null_threshold": 20.0 },
+          { "name": "col_3", "dtype": "date", "nullable": false, "null_threshold": 0.0 }
+        ],
+        "version": 1,
+        "created_by_email": "admin@example.com",
+        "created_at": "2026-06-24T10:00:00Z",
+        "updated_at": "2026-06-24T10:00:00Z"
+      },
+      "error": null,
+      "meta": {
+        "request_id": "d4e5f6a7-0000-0000-0000-000000000000",
+        "timestamp": "2026-06-24T10:00:00Z",
+        "api_version": "v1"
+      }
+    }
+  }
+}

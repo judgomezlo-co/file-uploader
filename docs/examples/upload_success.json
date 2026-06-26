@@ -1,0 +1,46 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/uploads",
+    "headers": {
+      "X-API-Key": "fup_AbCdEfGhIjKl..."
+    },
+    "form": {
+      "project_type": "project_x",
+      "file_type": "report",
+      "file": "<binary CSV>"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "data": {
+        "upload_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "status": "VALIDATED",
+        "original_filename": "report_june.csv",
+        "s3_path": "s3://file-uploader-bucket/project_x/report/2026/06/3fa85f64_report_june.csv",
+        "project_type": "project_x",
+        "file_type": "report",
+        "sheet_info": null,
+        "validation_result": {
+          "passed": true,
+          "errors": [],
+          "warnings": [],
+          "row_count": 500,
+          "null_summary": {
+            "col_1": 0.0,
+            "col_2": 2.0
+          }
+        },
+        "uploaded_at": "2026-06-24T10:00:00Z"
+      },
+      "error": null,
+      "meta": {
+        "request_id": "a1b2c3d4-0000-0000-0000-000000000000",
+        "timestamp": "2026-06-24T10:00:00Z",
+        "api_version": "v1"
+      }
+    }
+  }
+}

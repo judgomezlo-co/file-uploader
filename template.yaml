@@ -1,0 +1,155 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  file-uploader — FastAPI document upload & validation service on AWS Lambda.
+  Deployed as a container image behind API Gateway REST API with per-method throttling.
+
+# ─────────────────────────────────────────────
+# Parameters
+# ─────────────────────────────────────────────
+Parameters:
+  ImageUri:
+    Type: String
+    Description: >
+      Full ECR image URI including tag.
+      Example: 123456789012.dkr.ecr.us-east-1.amazonaws.com/file-uploader:abc123
+
+  Environment:
+    Type: String
+    Default: production
+    AllowedValues: [production, staging]
+    Description: Deployment stage name (used as API Gateway stage and in resource names)
+
+  SecretsManagerSecretId:
+    Type: String
+    Description: >
+      Name or ARN of the Secrets Manager secret that holds the application config.
+      The secret must be a JSON object with keys matching .env.example
+      (DATABASE_URL, JWT_SECRET, API_KEY_HMAC_SECRET, AWS_BUCKET_NAME, etc.)
+
+# ─────────────────────────────────────────────
+# Globals (apply to all Functions/APIs)
+# ─────────────────────────────────────────────
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    Environment:
+      Variables:
+        APP_ENV: !Ref Environment
+        USE_SECRETS_MANAGER: "true"
+        SECRETS_MANAGER_SECRET_ID: !Ref SecretsManagerSecretId
+        # SSL verification against the RDS CA bundle baked into the container image
+        DB_USE_SSL: "true"
+        DB_SSL_CERT_PATH: "/var/task/rds-ca-bundle.pem"
+
+# ─────────────────────────────────────────────
+# Resources
+# ─────────────────────────────────────────────
+Resources:
+
+  # ── API Gateway REST API ──────────────────────────────────────────────────
+  FileUploaderApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub "file-uploader-${Environment}"
+      StageName: !Ref Environment
+      Description: File Uploader REST API — document upload & validation
+      # Throttling: 10 req/s steady-state, burst up to 20 concurrent.
+      # Protects RDS from connection saturation under DoS traffic.
+      MethodSettings:
+        - HttpMethod: '*'
+          ResourcePath: '/*'
+          ThrottlingRateLimit: 10
+          ThrottlingBurstLimit: 20
+          MetricsEnabled: true
+          LoggingLevel: ERROR
+          DataTraceEnabled: false
+      # Binary media types needed for multipart/form-data (file uploads)
+      BinaryMediaTypes:
+        - multipart/form-data
+        - application/octet-stream
+      # Structured access logs to CloudWatch
+      AccessLogSetting:
+        DestinationArn: !GetAtt ApiGatewayAccessLogGroup.Arn
+        Format: >-
+          {"requestId":"$context.requestId","ip":"$context.identity.sourceIp",
+          "method":"$context.httpMethod","path":"$context.path",
+          "status":"$context.status","responseLength":"$context.responseLength",
+          "durationMs":"$context.responseLatency"}
+
+  # ── Lambda Function ───────────────────────────────────────────────────────
+  FileUploaderFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "file-uploader-${Environment}"
+      Description: FastAPI document upload & validation service (Mangum ASGI adapter)
+      PackageType: Image
+      ImageUri: !Ref ImageUri
+      MemorySize: 512       # Enough for pandas + openpyxl; increase if p99 latency suffers
+      Timeout: 30           # Max upload processing time; API GW hard-limit is 29s
+      # IAM permissions — principle of least privilege
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            # Read application secrets
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Sub
+                - "arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${SecretId}*"
+                - SecretId: !Ref SecretsManagerSecretId
+            # S3: write uploads, read for pre-signed URLs if needed
+            - Effect: Allow
+              Action:
+                - s3:PutObject
+                - s3:GetObject
+              Resource: !Sub "arn:aws:s3:::file-uploader-*/*"
+      # CloudWatch log group with 30-day retention
+      LoggingConfig:
+        LogGroup: !Ref LambdaLogGroup
+      Events:
+        # Catch-all proxy — all paths and methods route to FastAPI/Mangum
+        ApiProxy:
+          Type: Api
+          Properties:
+            RestApiId: !Ref FileUploaderApi
+            Path: /{proxy+}
+            Method: ANY
+        # Root path (needed separately — /{proxy+} doesn't match /)
+        ApiRoot:
+          Type: Api
+          Properties:
+            RestApiId: !Ref FileUploaderApi
+            Path: /
+            Method: ANY
+
+  # ── CloudWatch Log Groups ─────────────────────────────────────────────────
+  LambdaLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/file-uploader-${Environment}"
+      RetentionInDays: 30
+
+  ApiGatewayAccessLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/apigateway/file-uploader-${Environment}/access"
+      RetentionInDays: 30
+
+# ─────────────────────────────────────────────
+# Outputs
+# ─────────────────────────────────────────────
+Outputs:
+  ApiUrl:
+    Description: Base URL of the deployed API
+    Value: !Sub "https://${FileUploaderApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}"
+    Export:
+      Name: !Sub "file-uploader-${Environment}-ApiUrl"
+
+  FunctionArn:
+    Description: Lambda function ARN
+    Value: !GetAtt FileUploaderFunction.Arn
+
+  FunctionName:
+    Description: Lambda function name
+    Value: !Ref FileUploaderFunction
