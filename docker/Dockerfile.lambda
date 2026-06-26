@@ -5,7 +5,7 @@ FROM public.ecr.aws/lambda/python:3.12
 WORKDIR ${LAMBDA_TASK_ROOT}
 
 # System deps: gcc for compiled Python extensions, libpq for asyncpg
-RUN dnf install -y gcc libpq-devel curl && dnf clean all
+RUN dnf install -y gcc libpq-devel && dnf clean all
 
 # Download the RDS global CA certificate bundle.
 # This is a PUBLIC certificate (not a secret) used to verify the RDS server identity.
