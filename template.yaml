@@ -68,14 +68,6 @@ Resources:
       BinaryMediaTypes:
         - multipart/form-data
         - application/octet-stream
-      # Structured access logs to CloudWatch
-      AccessLogSetting:
-        DestinationArn: !GetAtt ApiGatewayAccessLogGroup.Arn
-        Format: >-
-          {"requestId":"$context.requestId","ip":"$context.identity.sourceIp",
-          "method":"$context.httpMethod","path":"$context.path",
-          "status":"$context.status","responseLength":"$context.responseLength",
-          "durationMs":"$context.responseLatency"}
 
   # ── Lambda Function ───────────────────────────────────────────────────────
   FileUploaderFunction:
@@ -103,9 +95,6 @@ Resources:
                 - s3:PutObject
                 - s3:GetObject
               Resource: "arn:aws:s3:::project-file-uploader-prod/*"
-      # CloudWatch log group with 30-day retention
-      LoggingConfig:
-        LogGroup: !Ref LambdaLogGroup
       Events:
         # Catch-all proxy — all paths and methods route to FastAPI/Mangum
         ApiProxy:
@@ -122,18 +111,6 @@ Resources:
             Path: /
             Method: ANY
 
-  # ── CloudWatch Log Groups ─────────────────────────────────────────────────
-  LambdaLogGroup:
-    Type: AWS::Logs::LogGroup
-    Properties:
-      LogGroupName: !Sub "/aws/lambda/file-uploader-${Environment}"
-      RetentionInDays: 30
-
-  ApiGatewayAccessLogGroup:
-    Type: AWS::Logs::LogGroup
-    Properties:
-      LogGroupName: !Sub "/aws/apigateway/file-uploader-${Environment}/access"
-      RetentionInDays: 30
 
 # ─────────────────────────────────────────────
 # Outputs
