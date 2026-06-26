@@ -103,7 +103,7 @@ Resources:
               Action:
                 - s3:PutObject
                 - s3:GetObject
-              Resource: !Sub "arn:aws:s3:::file-uploader-*/*"
+              Resource: "arn:aws:s3:::project-file-uploader-prod/*"
       # CloudWatch log group with 30-day retention
       LoggingConfig:
         LogGroup: !Ref LambdaLogGroup
