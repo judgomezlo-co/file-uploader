@@ -1,0 +1,57 @@
+version: 0.2
+
+env:
+  variables:
+    AWS_REGION: us-east-1
+    ECR_REPO: file-uploader
+    STACK_NAME: file-uploader-production
+    ENVIRONMENT: production
+  parameter-store:
+    SECRETS_MANAGER_SECRET_ID: /file-uploader/secrets-manager-id
+
+phases:
+  pre_build:
+    commands:
+      - ECR_REGISTRY="636710161851.dkr.ecr.us-east-1.amazonaws.com"
+      - IMAGE_URI="$ECR_REGISTRY/$ECR_REPO:$CODEBUILD_RESOLVED_SOURCE_VERSION"
+      - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+      - |
+        STATUS=$(aws cloudformation describe-stacks \
+          --stack-name $STACK_NAME --region $AWS_REGION \
+          --query "Stacks[0].StackStatus" --output text 2>/dev/null || echo "DOES_NOT_EXIST")
+        if [[ "$STATUS" == *"ROLLBACK_FAILED"* || "$STATUS" == *"DELETE_FAILED"* || "$STATUS" == *"ROLLBACK_COMPLETE"* ]]; then
+          echo "Stack in $STATUS — deleting before redeploy"
+          aws cloudformation delete-stack \
+            --stack-name $STACK_NAME \
+            --retain-resources LambdaLogGroup ApiGatewayAccessLogGroup \
+            --region $AWS_REGION
+          aws cloudformation wait stack-delete-complete --stack-name $STACK_NAME --region $AWS_REGION
+        fi
+
+  build:
+    commands:
+      - docker build -f docker/Dockerfile.lambda -t "$IMAGE_URI" -t "$ECR_REGISTRY/$ECR_REPO:latest" .
+      - docker push "$IMAGE_URI"
+      - docker push "$ECR_REGISTRY/$ECR_REPO:latest"
+
+  post_build:
+    commands:
+      - pip install --quiet aws-sam-cli
+      - |
+        sam deploy \
+          --stack-name $STACK_NAME \
+          --template-file template.yaml \
+          --image-repository "$ECR_REGISTRY/$ECR_REPO" \
+          --parameter-overrides \
+              ImageUri="$IMAGE_URI" \
+              Environment="$ENVIRONMENT" \
+              SecretsManagerSecretId="file-uploader/production" \
+          --capabilities CAPABILITY_IAM \
+          --no-confirm-changeset \
+          --no-fail-on-empty-changeset \
+          --region $AWS_REGION
+      - |
+        aws cloudformation describe-stacks \
+          --stack-name $STACK_NAME \
+          --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" \
+          --output text

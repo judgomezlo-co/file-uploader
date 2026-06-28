@@ -91,10 +91,16 @@ jobs:
             --output text 2>/dev/null || echo "DOES_NOT_EXIST")
           if [[ "$STATUS" == *"ROLLBACK_FAILED"* || "$STATUS" == *"ROLLBACK_COMPLETE"* || "$STATUS" == *"DELETE_FAILED"* ]]; then
             echo "Stack in $STATUS — deleting before redeploy"
-            aws cloudformation delete-stack \
-              --stack-name "$SAM_STACK_NAME" \
-              --retain-resources LambdaLogGroup ApiGatewayAccessLogGroup \
-              --region "$AWS_REGION"
+            if [[ "$STATUS" == *"DELETE_FAILED"* ]]; then
+              aws cloudformation delete-stack \
+                --stack-name "$SAM_STACK_NAME" \
+                --retain-resources LambdaLogGroup ApiGatewayAccessLogGroup \
+                --region "$AWS_REGION"
+            else
+              aws cloudformation delete-stack \
+                --stack-name "$SAM_STACK_NAME" \
+                --region "$AWS_REGION"
+            fi
             aws cloudformation wait stack-delete-complete --stack-name "$SAM_STACK_NAME" --region "$AWS_REGION"
           fi
 
