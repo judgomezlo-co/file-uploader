@@ -4,28 +4,41 @@ env:
   variables:
     AWS_REGION: us-east-1
     ECR_REPO: file-uploader
+    ECR_REGISTRY: "636710161851.dkr.ecr.us-east-1.amazonaws.com"
     STACK_NAME: file-uploader-production
     ENVIRONMENT: production
-  parameter-store:
-    SECRETS_MANAGER_SECRET_ID: /file-uploader/secrets-manager-id
+    SECRETS_MANAGER_SECRET_ID: "file-uploader/production"
 
 phases:
   pre_build:
     commands:
-      - ECR_REGISTRY="636710161851.dkr.ecr.us-east-1.amazonaws.com"
       - IMAGE_URI="$ECR_REGISTRY/$ECR_REPO:$CODEBUILD_RESOLVED_SOURCE_VERSION"
       - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+      # Intentar poner la policy en el repo ECR (puede estar bloqueada por SCP, no falla el build)
+      - |
+        aws ecr set-repository-policy \
+          --repository-name $ECR_REPO \
+          --region $AWS_REGION \
+          --policy-text '{
+            "Version":"2012-10-17",
+            "Statement":[{
+              "Effect":"Allow",
+              "Principal":{"Service":"lambda.amazonaws.com"},
+              "Action":["ecr:GetDownloadUrlForLayer","ecr:BatchGetImage","ecr:BatchCheckLayerAvailability"],
+              "Condition":{"StringEquals":{"aws:SourceAccount":"636710161851"}}
+            }]
+          }' 2>&1 || echo "ECR policy: ya estaba puesta o SCP la bloquea - continuando"
+      # Limpiar stack en estado de error antes de redesplegar
       - |
         STATUS=$(aws cloudformation describe-stacks \
           --stack-name $STACK_NAME --region $AWS_REGION \
           --query "Stacks[0].StackStatus" --output text 2>/dev/null || echo "DOES_NOT_EXIST")
+        echo "Stack status: $STATUS"
         if [[ "$STATUS" == *"ROLLBACK_FAILED"* || "$STATUS" == *"DELETE_FAILED"* || "$STATUS" == *"ROLLBACK_COMPLETE"* ]]; then
-          echo "Stack in $STATUS — deleting before redeploy"
-          aws cloudformation delete-stack \
-            --stack-name $STACK_NAME \
-            --retain-resources LambdaLogGroup ApiGatewayAccessLogGroup \
-            --region $AWS_REGION
+          echo "Eliminando stack en estado: $STATUS"
+          aws cloudformation delete-stack --stack-name $STACK_NAME --region $AWS_REGION
           aws cloudformation wait stack-delete-complete --stack-name $STACK_NAME --region $AWS_REGION
+          echo "Stack eliminado"
         fi
 
   build:
@@ -45,12 +58,13 @@ phases:
           --parameter-overrides \
               ImageUri="$IMAGE_URI" \
               Environment="$ENVIRONMENT" \
-              SecretsManagerSecretId="file-uploader/production" \
+              SecretsManagerSecretId="$SECRETS_MANAGER_SECRET_ID" \
           --capabilities CAPABILITY_IAM \
           --no-confirm-changeset \
           --no-fail-on-empty-changeset \
           --region $AWS_REGION
       - |
+        echo "=== URL del API ==="
         aws cloudformation describe-stacks \
           --stack-name $STACK_NAME \
           --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" \
