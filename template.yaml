@@ -92,6 +92,14 @@ Resources:
                 - s3:PutObject
                 - s3:GetObject
               Resource: "arn:aws:s3:::project-file-uploader-prod/*"
+            # ECR: pull container image
+            - Effect: Allow
+              Action:
+                - ecr:GetDownloadUrlForLayer
+                - ecr:BatchGetImage
+                - ecr:BatchCheckLayerAvailability
+                - ecr:GetAuthorizationToken
+              Resource: "*"
       Events:
         # Catch-all proxy — all paths and methods route to FastAPI/Mangum
         ApiProxy:
