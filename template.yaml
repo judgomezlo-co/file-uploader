@@ -76,30 +76,7 @@ Resources:
       ImageUri: !Ref ImageUri
       MemorySize: 512       # Enough for pandas + openpyxl; increase if p99 latency suffers
       Timeout: 30           # Max upload processing time; API GW hard-limit is 29s
-      # IAM permissions — principle of least privilege
-      Policies:
-        - Version: '2012-10-17'
-          Statement:
-            # Read application secrets
-            - Effect: Allow
-              Action: secretsmanager:GetSecretValue
-              Resource: !Sub
-                - "arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${SecretId}*"
-                - SecretId: !Ref SecretsManagerSecretId
-            # S3: write uploads, read for pre-signed URLs if needed
-            - Effect: Allow
-              Action:
-                - s3:PutObject
-                - s3:GetObject
-              Resource: "arn:aws:s3:::project-file-uploader-prod/*"
-            # ECR: pull container image
-            - Effect: Allow
-              Action:
-                - ecr:GetDownloadUrlForLayer
-                - ecr:BatchGetImage
-                - ecr:BatchCheckLayerAvailability
-                - ecr:GetAuthorizationToken
-              Resource: "*"
+      Role: !Sub "arn:aws:iam::${AWS::AccountId}:role/file-uploader-lambda-execution"
       Events:
         # Catch-all proxy — all paths and methods route to FastAPI/Mangum
         ApiProxy:
