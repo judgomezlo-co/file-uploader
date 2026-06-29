@@ -74,6 +74,7 @@ phases:
         python scripts/create_db.py && echo "=== BD OK ===" || echo "=== Error creando BD — ver logs ==="
       - |
         echo "=== Corriendo migraciones ==="
+        PYTHONPATH=. \
         USE_SECRETS_MANAGER=true \
         SECRETS_MANAGER_SECRET_ID="$SECRETS_MANAGER_SECRET_ID" \
         APP_ENV="$ENVIRONMENT" \
