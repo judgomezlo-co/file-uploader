@@ -34,12 +34,14 @@ phases:
           --stack-name $STACK_NAME --region $AWS_REGION \
           --query "Stacks[0].StackStatus" --output text 2>/dev/null || echo "DOES_NOT_EXIST")
         echo "Stack status: $STATUS"
-        if [[ "$STATUS" == *"ROLLBACK_FAILED"* || "$STATUS" == *"DELETE_FAILED"* || "$STATUS" == *"ROLLBACK_COMPLETE"* ]]; then
-          echo "Eliminando stack en estado: $STATUS"
-          aws cloudformation delete-stack --stack-name $STACK_NAME --region $AWS_REGION
-          aws cloudformation wait stack-delete-complete --stack-name $STACK_NAME --region $AWS_REGION
-          echo "Stack eliminado"
-        fi
+        case "$STATUS" in
+          *ROLLBACK_FAILED*|*ROLLBACK_COMPLETE*|*DELETE_FAILED*)
+            echo "Eliminando stack en estado: $STATUS"
+            aws cloudformation delete-stack --stack-name $STACK_NAME --region $AWS_REGION
+            aws cloudformation wait stack-delete-complete --stack-name $STACK_NAME --region $AWS_REGION
+            echo "Stack eliminado"
+            ;;
+        esac
 
   build:
     commands:
