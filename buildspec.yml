@@ -66,6 +66,14 @@ phases:
           --no-fail-on-empty-changeset \
           --region $AWS_REGION
       - |
+        echo "=== Corriendo migraciones ==="
+        pip install -q -e . && \
+        USE_SECRETS_MANAGER=true \
+        SECRETS_MANAGER_SECRET_ID="$SECRETS_MANAGER_SECRET_ID" \
+        APP_ENV="$ENVIRONMENT" \
+        DB_USE_SSL=false \
+        alembic upgrade head && echo "=== Migraciones OK ===" || echo "=== Migraciones fallaron — revisar logs ==="
+      - |
         echo "=== URL del API ==="
         aws cloudformation describe-stacks \
           --stack-name $STACK_NAME \
