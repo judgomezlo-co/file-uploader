@@ -116,6 +116,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="File Uploader",
     version="1.0.0",
+    openapi_url="openapi.json",
     description="""
 Servicio de carga y validación de documentos.
 
@@ -173,6 +174,6 @@ async def health():
 # lifespan="off": Lambda containers don't support ASGI lifespan startup/shutdown events.
 try:
     from mangum import Mangum
-    handler = Mangum(app, lifespan="off", api_gateway_base_path="/production")
+    handler = Mangum(app, lifespan="off")
 except ImportError:
     pass  # Not installed in local dev — uvicorn is used instead
