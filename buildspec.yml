@@ -67,6 +67,12 @@ phases:
           --region $AWS_REGION
       - pip install -q alembic asyncpg sqlalchemy pydantic pydantic-settings python-jose bcrypt boto3
       - |
+        echo "=== Creando base de datos si no existe ==="
+        USE_SECRETS_MANAGER=true \
+        SECRETS_MANAGER_SECRET_ID="$SECRETS_MANAGER_SECRET_ID" \
+        DB_USE_SSL=false \
+        python scripts/create_db.py && echo "=== BD OK ===" || echo "=== Error creando BD — ver logs ==="
+      - |
         echo "=== Corriendo migraciones ==="
         USE_SECRETS_MANAGER=true \
         SECRETS_MANAGER_SECRET_ID="$SECRETS_MANAGER_SECRET_ID" \
