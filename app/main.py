@@ -166,6 +166,9 @@ async def attach_request_id(request: Request, call_next):
 @app.get("/docs", include_in_schema=False)
 async def custom_docs(request: Request) -> HTMLResponse:
     root_path = request.scope.get("root_path", "").rstrip("/")
+    # Fallback: if Mangum doesn't propagate root_path, derive it from the stage name
+    if not root_path and settings.APP_ENV != "local":
+        root_path = f"/{settings.APP_ENV}"
     return get_swagger_ui_html(
         openapi_url=f"{root_path}/openapi.json",
         title="File Uploader",
