@@ -173,6 +173,6 @@ async def health():
 # lifespan="off": Lambda containers don't support ASGI lifespan startup/shutdown events.
 try:
     from mangum import Mangum
-    handler = Mangum(app, lifespan="off")
+    handler = Mangum(app, lifespan="off", api_gateway_base_path="/production")
 except ImportError:
     pass  # Not installed in local dev — uvicorn is used instead
