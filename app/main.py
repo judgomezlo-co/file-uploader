@@ -115,10 +115,13 @@ async def lifespan(app: FastAPI):
     yield
 
 
+_servers = [{"url": f"/{settings.APP_ENV}"}] if settings.APP_ENV != "local" else None
+
 app = FastAPI(
     title="File Uploader",
     version="1.0.0",
     docs_url=None,
+    servers=_servers,
     description="""
 Servicio de carga y validación de documentos.
 
