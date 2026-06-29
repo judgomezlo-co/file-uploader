@@ -3,6 +3,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse
 
 from app.api.v1.router import router as v1_router
 from app.core.config import settings
@@ -116,7 +118,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="File Uploader",
     version="1.0.0",
-    openapi_url="openapi.json",
+    docs_url=None,
     description="""
 Servicio de carga y validación de documentos.
 
@@ -159,6 +161,15 @@ async def attach_request_id(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Request-ID"] = str(request.state.request_id)
     return response
+
+
+@app.get("/docs", include_in_schema=False)
+async def custom_docs(request: Request) -> HTMLResponse:
+    root_path = request.scope.get("root_path", "").rstrip("/")
+    return get_swagger_ui_html(
+        openapi_url=f"{root_path}/openapi.json",
+        title="File Uploader",
+    )
 
 
 app.include_router(v1_router, prefix=settings.API_V1_PREFIX)
