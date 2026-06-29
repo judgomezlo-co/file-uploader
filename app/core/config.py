@@ -1,9 +1,27 @@
 import json
+import os
 from functools import lru_cache
 from typing import Literal
 
 import boto3
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _inject_secrets_into_env() -> None:
+    """Load Secrets Manager secret into env vars before Settings is instantiated."""
+    if os.environ.get("USE_SECRETS_MANAGER", "").lower() != "true":
+        return
+    secret_id = os.environ.get("SECRETS_MANAGER_SECRET_ID")
+    if not secret_id:
+        return
+    region = os.environ.get("AWS_REGION", "us-east-1")
+    client = boto3.client("secretsmanager", region_name=region)
+    response = client.get_secret_value(SecretId=secret_id)
+    for key, value in json.loads(response["SecretString"]).items():
+        os.environ.setdefault(key, str(value))
+
+
+_inject_secrets_into_env()
 
 
 class Settings(BaseSettings):
@@ -30,7 +48,6 @@ class Settings(BaseSettings):
     MAX_FILE_SIZE_MB: int = 50
     MAX_ROWS_PER_FILE: int = 500_000
 
-    # SSL — always True in production (Lambda → RDS public endpoint)
     DB_USE_SSL: bool = False
     DB_SSL_CERT_PATH: str = "/var/task/rds-ca-bundle.pem"
 
@@ -40,22 +57,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=True)
 
 
-def _load_from_secrets_manager(settings: Settings) -> Settings:
-    client = boto3.client("secretsmanager", region_name=settings.AWS_REGION)
-    response = client.get_secret_value(SecretId=settings.SECRETS_MANAGER_SECRET_ID)
-    secrets = json.loads(response["SecretString"])
-    for key, value in secrets.items():
-        if hasattr(settings, key):
-            object.__setattr__(settings, key, value)
-    return settings
-
-
 @lru_cache
 def get_settings() -> Settings:
-    s = Settings()
-    if s.USE_SECRETS_MANAGER and s.SECRETS_MANAGER_SECRET_ID:
-        s = _load_from_secrets_manager(s)
-    return s
+    return Settings()
 
 
 settings = get_settings()
