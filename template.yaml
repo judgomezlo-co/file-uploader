@@ -39,8 +39,7 @@ Globals:
         USE_SECRETS_MANAGER: "true"
         SECRETS_MANAGER_SECRET_ID: !Ref SecretsManagerSecretId
         # SSL verification against the RDS CA bundle baked into the container image
-        DB_USE_SSL: "true"
-        DB_SSL_CERT_PATH: "/var/task/rds-ca-bundle.pem"
+        DB_USE_SSL: "false"
 
 # ─────────────────────────────────────────────
 # Resources
