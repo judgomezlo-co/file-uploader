@@ -74,6 +74,13 @@ phases:
         DB_USE_SSL=false \
         alembic upgrade head && echo "=== Migraciones OK ===" || echo "=== Migraciones fallaron — revisar logs ==="
       - |
+        echo "=== Creando superusuario inicial ==="
+        USE_SECRETS_MANAGER=true \
+        SECRETS_MANAGER_SECRET_ID="$SECRETS_MANAGER_SECRET_ID" \
+        APP_ENV="$ENVIRONMENT" \
+        DB_USE_SSL=false \
+        python scripts/create_superuser.py && echo "=== Superusuario OK ===" || echo "=== Error creando superusuario — ver logs ==="
+      - |
         echo "=== URL del API ==="
         aws cloudformation describe-stacks \
           --stack-name $STACK_NAME \
